@@ -60,6 +60,15 @@
             >
               {{ action }}
             </button>
+            <RouterLink
+              v-if="meta.key === 'illegal_clue'"
+              class="link"
+              type="button"
+              :data-testid="`forensics-${row.id}`"
+              :to="`/illegal_clue/forensics?clue=${row.id}`"
+            >
+              弱网补证
+            </RouterLink>
           </td>
         </tr>
         <tr v-if="!rows.length">

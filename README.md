@@ -77,3 +77,38 @@ npm run dev
 - 每个业务模块的领域逻辑位于 `backend/app/services/`。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 违法线索弱网补充取证
+
+针对弱网现场材料只能分片、重试补交的场景，违法线索在原有「补充取证」
+（转回草稿）之上新增在线取证流程，领域逻辑在 `app/services/forensics.py`，
+路由前缀 `/api/forensics`，前端入口为违法线索清单中的「弱网补证」
+（`/illegal_clue/forensics`）。
+
+核心规则：
+
+- 所有补交都挂在**原线索**的 `evidence` 进度上，断线重试不另开线索，
+  回查即可看到已接收的位置说明/照片与仍缺照片清单。
+- 位置说明可先于照片单独送达，使现场请求具备可办理条件；照片逐张补传，
+  每件材料出具一份接收回执（`JZ-...`），同一照片或同一份位置说明重复
+  提交只记一次、沿用原回执。
+- 照片未传齐时，由**突发事件值班组**凭「临时处置受理联」（`LS-...`）
+  续办临时处置，并可登记待命/出车/到场等现场响应。
+- 同一现场同一时刻只允许一份**有效处置承诺**：材料齐备后**正式接收组**
+  到场办理正式移交接防（`ZS-...`，关联全部逐件回执），临时受理联标记
+  「已接防」并保留处理结果，历史长期可查。
+- 材料尚缺（缺位置说明或缺照片）时正式移交与线索「审核移交」均被拒绝。
+
+接口一览：
+
+| 方法 | 路径 | 作用 |
+| --- | --- | --- |
+| GET | `/api/forensics/clues/{clue_id}` | 回查实际响应、未办（缺失）证据与唯一负责方 |
+| POST | `/api/forensics/clues/{clue_id}/manifest` | 登记/合并应补照片清单 |
+| POST | `/api/forensics/clues/{clue_id}/location` | 补交位置说明并出具回执 |
+| POST | `/api/forensics/clues/{clue_id}/photos` | 照片逐张补传并出具回执（幂等） |
+| POST | `/api/forensics/clues/{clue_id}/temp-acceptance` | 缺图建立临时处置受理联 |
+| POST | `/api/forensics/clues/{clue_id}/incident-response` | 记录突发事件现场响应 |
+| POST | `/api/forensics/clues/{clue_id}/formal-handover` | 材料齐备后正式接防 |
+
+对应测试见 `backend/tests/test_forensics.py`。

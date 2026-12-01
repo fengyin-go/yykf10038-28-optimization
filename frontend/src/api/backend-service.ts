@@ -85,3 +85,57 @@ export async function loadReportSummary(reportId: number): Promise<any> {
   if (!response.ok) throw new Error('报告汇总加载失败')
   return await response.json()
 }
+
+// --- 弱网补充取证 API：所有补交都挂在原线索上，重试不另开线索 ---
+
+async function postForensics(path: string, body: Record<string, unknown> = {}): Promise<ActionResult> {
+  const response = await request(path, { method: 'POST', body: JSON.stringify(body) })
+  return await response.json()
+}
+
+export async function loadForensicsReview(clueId: number): Promise<any> {
+  const response = await request(`/api/forensics/clues/${clueId}`)
+  if (!response.ok) throw new Error('取证进度回查失败')
+  return await response.json()
+}
+
+export async function declarePhotoManifest(clueId: number, photoIds: string[]): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/manifest`, { photo_ids: photoIds })
+}
+
+export async function submitLocationNote(
+  clueId: number,
+  note: string,
+  team?: string,
+): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/location`, { note, team })
+}
+
+export async function uploadCluePhoto(
+  clueId: number,
+  photoId: string,
+  team?: string,
+): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/photos`, { photo_id: photoId, team })
+}
+
+export async function createTempAcceptance(
+  clueId: number,
+  payload: { incident_id: number; team?: string; vehicle?: string; basis?: string },
+): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/temp-acceptance`, payload)
+}
+
+export async function recordIncidentResponse(
+  clueId: number,
+  payload: { incident_id: number; stage: string; team?: string; vehicle?: string; note?: string },
+): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/incident-response`, payload)
+}
+
+export async function formalHandover(
+  clueId: number,
+  payload: { team?: string; vehicle?: string; handler?: string } = {},
+): Promise<ActionResult> {
+  return postForensics(`/api/forensics/clues/${clueId}/formal-handover`, payload)
+}
